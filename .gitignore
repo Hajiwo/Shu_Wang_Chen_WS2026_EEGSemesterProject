@@ -1,0 +1,18 @@
+# environment
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# regenerated intermediate data (ICA solutions, epochs)
+derivatives/
+
+# OS
+.DS_Store
+._*
+
+# git worktrees (branch checkouts)
+.worktrees/
+
+# run logs (machine-specific paths)
+results/logs/

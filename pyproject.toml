@@ -1,0 +1,33 @@
+[project]
+name = "eeg-own-name"
+version = "0.1.0"
+description = "Re-analysis of Holtze et al. (2021) 'Are they calling my name?' (OpenNeuro ds003516) with MNE-Python"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "mne>=1.10",
+    "mne-bids>=0.16",
+    "mne-icalabel>=0.7",
+    "onnxruntime>=1.18",
+    "autoreject>=0.5.2",
+    "numpy>=1.26",
+    "scipy>=1.13",
+    "pandas>=2.2",
+    "matplotlib>=3.9",
+    "pymatreader>=1.0",
+    "h5py>=3.11",
+    "ipykernel>=6.29",
+    "jupytext>=1.16",
+]
+
+# The analysis code lives in ./src and is installed in editable mode by `uv sync`,
+# so notebooks can `from src import ...` regardless of their working directory.
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src"]
+
+[tool.uv]
+package = true
