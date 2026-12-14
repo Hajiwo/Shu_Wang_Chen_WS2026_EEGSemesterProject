@@ -53,7 +53,8 @@ cfg.TABLE_ROOT.mkdir(parents=True, exist_ok=True)
 results = {"subject": SUBJECT, "mne_version": mne.__version__}
 
 
-slide = plotting.M3Slide()  # the results figure of the Milestone 3 slide, filled below
+slide = plotting.SlideSet(plotting.M3Slide("preprocessing"), plotting.M3Slide("results"))
+# ^ the two results figures of the Milestone 3 slides, filled below
 
 
 def done(fig, name):
@@ -266,7 +267,7 @@ done(plotting.plot_trf(trf), "09_trf")
 slide.trf(trf)
 
 # %% [markdown]
-# ## 5. Results figure for the Milestone 3 slide
+# ## 5. Results figures for the Milestone 3 slides
 
 # %%
 print("saved", slide.save(SUBJECT))

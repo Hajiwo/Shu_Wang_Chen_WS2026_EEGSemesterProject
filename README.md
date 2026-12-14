@@ -18,7 +18,7 @@ Two EEG measures: the **P3** to the name, and **speech-envelope tracking** befor
 
 ```
 milestones/
-  M3_RuiyiShu_YanlinWang_JundongChen.pptx   the 2 Milestone 3 slides (+ .pdf)
+  M3_RuiyiShu_YanlinWang_JundongChen.pptx   the 4 Milestone 3 slides (+ .pdf)
   milestone3.md                             slide text, feedback answers, open questions
 notebooks/
   01_first_subject.py   sub-001 through the whole pipeline (jupytext; runs as a script)

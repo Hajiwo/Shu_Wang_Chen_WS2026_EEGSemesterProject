@@ -110,7 +110,7 @@ def plot_psd_before_after(raw_before, raw_after, tmax: float = 300.0, fmax: floa
     ax.text(cfg.ERP_H_FREQ, ax.get_ylim()[1], f" low-pass {cfg.ERP_H_FREQ:g} Hz", va="top",
             fontsize=plt.rcParams["legend.fontsize"])
     ax.set(xlabel="frequency (Hz)", ylabel="power (dB re 1 uV^2/Hz)", title="EEG spectra, first 5 min")
-    ax.legend(frameon=False, loc="center right")
+    ax.legend(frameon=False, loc="lower left")
     return fig or ax.figure
 
 
@@ -254,43 +254,55 @@ def plot_trf(trf, ax=None) -> plt.Figure:
 
 
 SLIDE_RC = {
-    "font.size": 6.5, "axes.titlesize": 7.5, "axes.labelsize": 6.5, "xtick.labelsize": 6,
-    "ytick.labelsize": 6, "legend.fontsize": 5.5, "axes.linewidth": 0.6, "lines.linewidth": 1.0,
-    "xtick.major.width": 0.6, "ytick.major.width": 0.6, "xtick.major.size": 2, "ytick.major.size": 2,
+    "font.size": 7.5, "axes.titlesize": 8.5, "axes.labelsize": 7.5, "xtick.labelsize": 7,
+    "ytick.labelsize": 7, "legend.fontsize": 6.5, "axes.linewidth": 0.6, "lines.linewidth": 1.1,
+    "xtick.major.width": 0.6, "ytick.major.width": 0.6, "xtick.major.size": 2.5, "ytick.major.size": 2.5,
     "axes.spines.top": False, "axes.spines.right": False,
 }
 
 
 class M3Slide:
-    """3 x 3 results figure for the Milestone 3 slide, filled stage by stage.
+    """One results figure of the Milestone 3 slides, filled stage by stage.
 
-    The figure is made at the size it has on the slide (inches), so fonts are
-    readable without scaling. Rows: preprocessing, P3, tracking.
+    Drawn a little smaller than it is shown (the slide enlarges it by about
+    1.1-1.2x, so the 7.5 pt fonts end up at 8-9 pt). Layouts: 'preprocessing'
+    (panels A-C) and 'results' (panels D-I). A call for a panel that is not in
+    the layout does nothing.
     """
 
-    PANELS = dict(blinks=(0, 0), ica=(0, 1), psd=(0, 2), butterfly=(1, 0), erp=(1, 1), cluster=(1, 2),
-                  xcorr=(2, 0), name_locked=(2, 1), trf=(2, 2))
+    LAYOUTS = {
+        "preprocessing": dict(figsize=(7.4, 4.8), margins=dict(left=0.07, right=0.97, top=0.945, bottom=0.03),
+                              grid=(2, 2), height_ratios=(1.9, 1), hspace=0.5, wspace=0.3,
+                              panels=dict(blinks=(0, 0), psd=(0, 1), ica=(1, slice(None)))),
+        "results": dict(figsize=(8.0, 5.17), margins=dict(left=0.09, right=0.955, top=0.945, bottom=0.085),
+                        grid=(2, 3), height_ratios=(1, 1), hspace=0.55, wspace=0.5,
+                        panels=dict(butterfly=(0, 0), erp=(0, 1), cluster=(0, 2),
+                                    xcorr=(1, 0), name_locked=(1, 1), trf=(1, 2))),
+    }
     TITLES = dict(
         blinks="A  Raw vs. cleaned: blink-locked EEG",
         ica="B  ICA components",
         psd="C  Did our filter work? EEG spectra",
         butterfly="D  Butterfly: name ERP, all channels",
         erp="E  P3: name vs. control at E04 ('Pz')",
-        cluster="F  Name > control: cluster test",
+        cluster="F  Cluster test",
         xcorr="G  Envelope tracking, blocks 2-5",
         name_locked="H  Tracking around name vs. control",
         trf="I  Forward TRF, both envelopes",
     )
 
-    def __init__(self, figsize=(8.85, 5.75)):
+    def __init__(self, layout: str, figsize=None):
+        lay = self.LAYOUTS[layout]
+        figsize = figsize or lay["figsize"]
+        self.name = f"m3_slide_{layout}"
+        self.panels = lay["panels"]
         with plt.rc_context(SLIDE_RC):
             self.fig = plt.figure(figsize=figsize)
-        self.gs = self.fig.add_gridspec(3, 3, hspace=0.72, wspace=0.42, left=0.06, right=0.95,
-                                        top=0.955, bottom=0.075)
+        self.gs = self.fig.add_gridspec(*lay["grid"], height_ratios=lay["height_ratios"], hspace=lay["hspace"],
+                                        wspace=lay["wspace"], **lay["margins"])
 
     def _ax(self, key):
-        r, c = self.PANELS[key]
-        return self.fig.add_subplot(self.gs[r, c])
+        return self.fig.add_subplot(self.gs[self.panels[key]])
 
     def _finish(self, ax, key, title=None):
         ax.set_title("", loc="center")  # drop the stand-alone figure's titles
@@ -302,44 +314,50 @@ class M3Slide:
                 t.set_fontsize(SLIDE_RC["legend.fontsize"])
 
     def blinks(self, raw_before, raw_after):
+        if "blinks" not in self.panels:
+            return
         with plt.rc_context(SLIDE_RC):
             ax = self._ax("blinks")
             plot_blink_before_after(raw_before, raw_after, ax=ax)
             self._finish(ax, "blinks")
 
-    def ica(self, ica, labels_df, exclude, vs_authors, n_max=5):
-        """Top row: ICs we remove. Bottom row: ICs the authors removed and we keep."""
+    def ica(self, ica, labels_df, exclude, vs_authors):
+        """One row of topographies: ICs we remove, then (red) ICs the authors removed and we keep."""
+        if "ica" not in self.panels:
+            return
         authors_only = [(m["our_ic"], m["abs_r"]) for m in vs_authors["matches"] if not m["we_removed"]]
+        slots = [(ic, None) for ic in exclude] + ([None] if authors_only else []) + authors_only
+        figh = self.fig.get_figheight()
         with plt.rc_context(SLIDE_RC):
-            outer = self.gs[self.PANELS["ica"]].subgridspec(2, 1, height_ratios=[0.2, 1], hspace=0)
-            sub = outer[1].subgridspec(2, n_max, hspace=0.7, wspace=0.08)
-            rows = ([(ic, None) for ic in exclude[:n_max]], authors_only[:n_max])
-            for i, row in enumerate(rows):
-                for j in range(n_max):
-                    ax = self.fig.add_subplot(sub[i, j])
-                    if j >= len(row):
-                        ax.axis("off")
-                        continue
-                    ic, r_auth = row[j]
-                    ica.plot_components(picks=[ic], axes=ax, show=False, colorbar=False, sensors=False)
-                    lab = labels_df.loc[labels_df["ic"] == ic].iloc[0]
-                    name = lab["iclabel"].replace("eye blink", "eye").replace("heart beat", "heart")
-                    second = f"r = {r_auth:.2f}" if r_auth is not None else f"p = {lab['proba']:.2f}"
-                    ax.set_title(f"IC{ic} {name}\n{second}", fontsize=5, pad=1,
-                                 color=COL["att"] if r_auth is not None else "k")
-            box = self.gs[self.PANELS["ica"]].get_position(self.fig)
-            title = self.TITLES["ica"]
-            if len(exclude) > n_max:
-                title += f" ({len(exclude)} removed, first {n_max} shown)"
-            self.fig.text(box.x0, box.y1 + 6 / 72 / self.fig.get_figheight(), title,
-                          fontweight="bold", fontsize=SLIDE_RC["axes.titlesize"], va="bottom")
-            if len(authors_only) < n_max:
-                slot = sub[1, len(authors_only)].get_position(self.fig)
-                self.fig.text(slot.x0 + 0.01, slot.y0 + slot.height / 2,
-                              "top: removed by us\nbottom (red): removed by the\nauthors, kept by us\n(r = match to their IC)",
-                              fontsize=5.5, va="center", color="0.2")
+            cell = self.gs[self.panels["ica"]]
+            outer = cell.subgridspec(2, 1, height_ratios=[0.35, 1], hspace=0)
+            sub = outer[1].subgridspec(1, max(len(slots), 1), wspace=0.2)
+            for j, item in enumerate(slots):
+                ax = self.fig.add_subplot(sub[0, j])
+                if item is None:
+                    ax.axis("off")
+                    continue
+                ic, r_auth = item
+                ica.plot_components(picks=[ic], axes=ax, show=False, colorbar=False, sensors=False)
+                lab = labels_df.loc[labels_df["ic"] == ic].iloc[0]
+                name = lab["iclabel"].replace("eye blink", "eye").replace("heart beat", "heart")
+                second = f"r = {r_auth:.2f}" if r_auth is not None else f"p = {lab['proba']:.2f}"
+                ax.set_title(f"IC{ic} {name}\n{second}", fontsize=6.5, pad=1,
+                             color=COL["att"] if r_auth is not None else "k")
+            box = cell.get_position(self.fig)
+            self.fig.text(box.x0, box.y1 + 6 / 72 / figh, self.TITLES["ica"], fontweight="bold",
+                          fontsize=SLIDE_RC["axes.titlesize"], va="bottom")
+            top = sub[0, 0].get_position(self.fig).y1 + 0.27 / figh
+            self.fig.text(sub[0, 0].get_position(self.fig).x0, top,
+                          "removed by us (ICLabel eye / heart p > 0.5, or |r_EOG| > 0.5)", fontsize=6.5, va="bottom")
+            if authors_only:
+                self.fig.text(sub[0, len(exclude) + 1].get_position(self.fig).x0, top,
+                              "removed by the authors, kept by us\n(r = match to their IC)",
+                              fontsize=6.5, va="bottom", color=COL["att"])
 
     def psd(self, raw_before, raw_after):
+        if "psd" not in self.panels:
+            return
         with plt.rc_context(SLIDE_RC):
             ax = self._ax("psd")
             plot_psd_before_after(raw_before, raw_after, ax=ax)
@@ -347,6 +365,8 @@ class M3Slide:
             self._finish(ax, "psd")
 
     def butterfly(self, epochs, kind="name"):
+        if "butterfly" not in self.panels:
+            return
         with plt.rc_context(SLIDE_RC):
             ax = self._ax("butterfly")
             plot_erp_butterfly(epochs, kind, ax=ax)
@@ -355,10 +375,12 @@ class M3Slide:
                 if "ave" in t.get_text():
                     t.remove()  # N_ave is in the title's row; n = 40 is in panel E
                 else:
-                    t.set_fontsize(5.5)
+                    t.set_fontsize(SLIDE_RC["legend.fontsize"])
             self._finish(ax, "butterfly")
 
     def erp(self, epochs, p3):
+        if "erp" not in self.panels:
+            return
         with plt.rc_context(SLIDE_RC):
             ax = self._ax("erp")
             plot_erp_pz(epochs, ax=ax, p3=p3)
@@ -369,23 +391,33 @@ class M3Slide:
             ev = epochs["name"].average(picks="eeg")
             ev.plot_topomap(times=[p3["peak_lat_s"]], average=0.1, axes=ax_in, show=False,
                             colorbar=False, sensors=False)
-            ax_in.set_title(f"name, {p3['peak_lat_s'] * 1e3:.0f} ms", fontsize=5.5, pad=1)
+            ax_in.set_title(f"name, {p3['peak_lat_s'] * 1e3:.0f} ms", fontsize=SLIDE_RC["legend.fontsize"], pad=1)
             self._finish(ax, "erp")
 
     def cluster(self, t_obs, clusters, p_vals, times, info):
+        if "cluster" not in self.panels:
+            return
         with plt.rc_context(SLIDE_RC):
             ax = self._ax("cluster")
             plot_cluster_result(t_obs, clusters, p_vals, times, info, ax=ax)
-            self._finish(ax, "cluster", f"F  Name > control: cluster p = {min(p_vals, default=np.nan):.3f}")
+            self._finish(ax, "cluster", f"F  Cluster test: p = {min(p_vals, default=np.nan):.3f}")
 
     def xcorr(self, res):
+        if "xcorr" not in self.panels:
+            return
         with plt.rc_context(SLIDE_RC):
             ax = self._ax("xcorr")
             plot_xcorr_gfp(res, ax=ax)
             ax.set_ylabel("cross-corr. (GFP)")
             self._finish(ax, "xcorr")
+            old = ax.get_legend()  # redrawn with a frame that reaches the top of the axes
+            leg = ax.legend(old.legend_handles, [t.get_text() for t in old.get_texts()], ncol=2, loc="upper center",
+                            handlelength=1.4, columnspacing=0.8, borderaxespad=0)
+            leg.get_frame().set(facecolor="white", edgecolor="none", alpha=0.9)  # over the dotted lines
 
     def name_locked(self, res, res_ctrl):
+        if "name_locked" not in self.panels:
+            return
         with plt.rc_context(SLIDE_RC):
             ax = self._ax("name_locked")
             plot_name_locked(res, res_ctrl, ax=ax)
@@ -395,23 +427,48 @@ class M3Slide:
             ax.set_yticks([t for t in ax.get_yticks() if lo <= t <= 1.1 * y_max])  # no tick under the legend
             ax.set_xlabel("5-s segment centre rel. to word onset (s)")
             ax.set_ylabel("cross-corr. 0-500 ms")
+            handles, labels = ax.get_legend_handles_labels()
+            labels = [lb.replace("attended", "att.").replace("ignored", "ign.") for lb in labels]
+            leg = ax.legend(handles, labels, ncol=2, loc="upper center", handlelength=1.2, columnspacing=0.6,
+                            borderaxespad=0)
+            leg.get_frame().set(facecolor="white", edgecolor="none", alpha=0.9)  # over the dotted lines
             self._finish(ax, "name_locked")
 
     def trf(self, trf):
+        if "trf" not in self.panels:
+            return
         with plt.rc_context(SLIDE_RC):
             ax = self._ax("trf")
             plot_trf(trf, ax=ax)
-            ax.legend(frameon=False, loc="upper left")
+            ax.set_ylim(top=ax.get_ylim()[1] * 1.08)  # room for the legend title
+            ax.legend(frameon=False, loc="upper left", alignment="left",
+                      title=f"lambda = {trf['alpha_rel']:.3g} x n, {trf['hf_power_pct']:.1f} % power > 20 Hz",
+                      title_fontsize=SLIDE_RC["legend.fontsize"])
             self._finish(ax, "trf")
-            ax.set_xlabel(f"time lag (ms); lambda = {trf['alpha_rel']:.3g} x n, {trf['hf_power_pct']:.1f} % power > 20 Hz")
 
-    def save(self, subject: str, name: str = "m3_slide_results", dpi: int = 250) -> str:
-        """Saved at its exact size (no tight bbox), so it can be placed 1:1 on the slide."""
+    def save(self, subject: str, dpi: int = 250) -> str:
+        """Saved at its exact size (no tight bbox), so its aspect ratio is known when placed on the slide."""
         out = cfg.FIG_ROOT / f"sub-{subject}"
         out.mkdir(parents=True, exist_ok=True)
-        path = out / f"{name}.png"
+        path = out / f"{self.name}.png"
         self.fig.savefig(path, dpi=dpi)
         return str(path)
+
+
+class SlideSet:
+    """Sends each panel call to every slide figure; a figure without that panel ignores it."""
+
+    def __init__(self, *slides: M3Slide):
+        self.slides = slides
+
+    def __getattr__(self, name):
+        def call(*args, **kwargs):
+            for s in self.slides:
+                getattr(s, name)(*args, **kwargs)
+        return call
+
+    def save(self, subject: str) -> list[str]:
+        return [s.save(subject) for s in self.slides]
 
 
 def plot_m3_summary(subject, epochs, p3, xres, nres, nres_ctrl) -> plt.Figure:
