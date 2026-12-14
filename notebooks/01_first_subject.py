@@ -214,7 +214,8 @@ slide.xcorr(xres)
 # %% [markdown]
 # ### 4b. Segments relative to the name onset (Fig. 5 for one subject)
 # Our addition: the identical analysis locked to the **control words**. The
-# ignored story was muted for 700 ms around each name, so the "after" segment
+# ignored story was muted for 700 ms from each name onset (the name replaces a
+# sentence-final verb and plays in that gap), so the "after" segment
 # starts with speech resuming after silence (a strong acoustic onset), and it
 # overlaps the P3. Control words share the sentence-final position but have
 # neither the inserted name nor the muting.

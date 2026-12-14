@@ -116,6 +116,9 @@ ERP_H_FREQ = 40.0
 # visible. End 1.5 s as the authors (the P3 window reaches 1.2 s).
 ERP_TMIN, ERP_TMAX = -1.0, 1.5
 ERP_BASELINE = (-0.5, 0.0)
+# The authors' TBT rejection looked at their -500 ... 1500 ms epochs; our extra
+# 500 ms at the start are only for display and are not judged.
+TBT_TMIN = -0.5
 P3_WINDOW = (0.5, 1.2)  # s, authors' window (picked from the grand average)
 P3_SMOOTH_WIN = 0.1  # s, authors' moving-average smoothing before peak picking
 P3_AMP_WIN = 0.1  # s, amplitude = mean of peak latency +- 50 ms
@@ -145,11 +148,12 @@ CONTROL_EXCLUDE_WINDOW = (-6.5, 5.6)
 # shuffled control, so single-subject values can be compared to chance.
 N_PERM = 100
 
-# TRF (our extension): forward model, both envelopes jointly, ridge regression.
+# TRF (our extension): forward model, both envelopes jointly, Tikhonov
+# regularisation (TRF_REG_TYPE below).
 TRF_TMIN, TRF_TMAX = -0.1, 0.5
-# Decision: ridge alpha relative to the data, alpha = rel x n_samples (the mean
-# eigenvalue of the z-scored lagged design), rel = 1 ... 1000, chosen by CV.
-# Rationale: below rel = 1 the CV r is flat (sub-012: .0574 at alpha = 1 vs
+# Decision: regularisation strength relative to the data, alpha = rel x
+# n_samples (the mean eigenvalue of the z-scored lagged design), rel = 1 ...
+# 1000, chosen by CV. Rationale (plain ridge): below rel = 1 the CV r is flat (sub-012: .0574 at alpha = 1 vs
 # .0569 at 1e6, fold SE .003) but the TRF is 15-92 % power > 20 Hz, where the
 # 1-15 Hz data have no energy - those weights are undetermined noise (the old
 # absolute grid 1 ... 1e10 picked alpha = 1 for sub-003/012/018).

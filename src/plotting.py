@@ -241,8 +241,9 @@ def plot_trf(trf, ax=None) -> plt.Figure:
     if ax is None:
         fig, ax = plt.subplots(figsize=(5, 3))
     t = trf["times"] * 1e3
-    ax.plot(t, trf["gfp_att"], color=COL["att"], label=f"{LABEL['att']} (r = {trf['r_att_only'].mean():.3f})")
-    ax.plot(t, trf["gfp_ign"], color=COL["ign"], label=f"{LABEL['ign']} (r = {trf['r_ign_only'].mean():.3f})")
+    # curves: joint model; r: cross-validated prediction of a model with this envelope alone
+    ax.plot(t, trf["gfp_att"], color=COL["att"], label=f"{LABEL['att']} (alone: r = {trf['r_att_only'].mean():.3f})")
+    ax.plot(t, trf["gfp_ign"], color=COL["ign"], label=f"{LABEL['ign']} (alone: r = {trf['r_ign_only'].mean():.3f})")
     ax.set_xlabel("time lag (ms)")
     ax.set_ylabel("TRF GFP (a.u.)")
     ax.set_title(f"TRF, smoothness-regularised (lambda = {trf['alpha_rel']:.3g} x n, "
@@ -327,7 +328,10 @@ class M3Slide:
                     ax.set_title(f"IC{ic} {name}\n{second}", fontsize=5, pad=1,
                                  color=COL["att"] if r_auth is not None else "k")
             box = self.gs[self.PANELS["ica"]].get_position(self.fig)
-            self.fig.text(box.x0, box.y1 + 6 / 72 / self.fig.get_figheight(), self.TITLES["ica"],
+            title = self.TITLES["ica"]
+            if len(exclude) > n_max:
+                title += f" ({len(exclude)} removed, first {n_max} shown)"
+            self.fig.text(box.x0, box.y1 + 6 / 72 / self.fig.get_figheight(), title,
                           fontweight="bold", fontsize=SLIDE_RC["axes.titlesize"], va="bottom")
             if len(authors_only) < n_max:
                 slot = sub[1, len(authors_only)].get_position(self.fig)

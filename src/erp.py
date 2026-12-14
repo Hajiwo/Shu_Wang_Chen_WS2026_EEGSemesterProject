@@ -16,7 +16,7 @@ EVENT_ID = {"name/omni": 1, "name/beam": 2, "control/omni": 3, "control/beam": 4
 
 
 def filter_for_erp(raw_clean: mne.io.BaseRaw) -> mne.io.BaseRaw:
-    """0.1-10 Hz zero-phase FIR (Hamming, MNE 'auto' transition bands)."""
+    """0.1-40 Hz zero-phase FIR (Hamming, MNE 'auto' transition bands), cfg.ERP_L_FREQ / ERP_H_FREQ."""
     return raw_clean.copy().filter(
         cfg.ERP_L_FREQ,
         cfg.ERP_H_FREQ,
@@ -155,18 +155,24 @@ def cluster_test_name_vs_control(epochs: mne.Epochs, n_perm: int = cfg.CLUSTER_N
 def tbt_reject(epochs: mne.Epochs, thresh: float = 150e-6, max_bad_ch: int = 2, max_bad_frac: float = 0.3):
     """The authors' epoch rejection (EEGLAB TBT plugin), used for the ERP branch.
 
-    A channel is bad in an epoch if |x| > thresh anywhere in it. Channels bad
+    A channel is bad in an epoch if |x| > thresh anywhere from cfg.TBT_TMIN
+    (the authors' epoch start) to the epoch end. Channels bad
     in > max_bad_frac of the epochs are interpolated everywhere; in each
     remaining epoch <= max_bad_ch bad channels are interpolated, else the
     epoch is dropped. Returns (clean EEG epochs, info dict).
     """
     ep = epochs.copy().pick("eeg")
-    bad = np.abs(ep.get_data()).max(-1) > thresh  # (n_ep, n_ch)
+    judged = ep.times >= cfg.TBT_TMIN
+
+    def find_bad():
+        return np.abs(ep.get_data()[..., judged]).max(-1) > thresh  # (n_ep, n_ch)
+
+    bad = find_bad()
     global_bads = [ep.ch_names[c] for c in np.flatnonzero(bad.mean(0) > max_bad_frac)]
     if global_bads:
         ep.info["bads"] = global_bads
         ep.interpolate_bads(reset_bads=True, verbose="error")
-        bad = np.abs(ep.get_data()).max(-1) > thresh
+        bad = find_bad()
     n_bad = bad.sum(1)
     drop = n_bad > max_bad_ch
     x = ep.get_data()
