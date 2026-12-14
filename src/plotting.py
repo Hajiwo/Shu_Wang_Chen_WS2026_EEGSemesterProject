@@ -349,7 +349,7 @@ class M3Slide:
                           fontsize=SLIDE_RC["axes.titlesize"], va="bottom")
             top = sub[0, 0].get_position(self.fig).y1 + 0.27 / figh
             self.fig.text(sub[0, 0].get_position(self.fig).x0, top,
-                          "removed by us (ICLabel eye / heart p > 0.5, or |r_EOG| > 0.5)", fontsize=6.5, va="bottom")
+                          "removed by us (ICLabel eye / heart p ≥ 0.5, or |r_EOG| > 0.5)", fontsize=6.5, va="bottom")
             if authors_only:
                 self.fig.text(sub[0, len(exclude) + 1].get_position(self.fig).x0, top,
                               "removed by the authors, kept by us\n(r = match to their IC)",

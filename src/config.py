@@ -82,7 +82,7 @@ ICA_FIT_PARAMS = dict(extended=True)
 # blinks / heartbeat by eye), but chosen automatically by ICLabel -> reproducible.
 ICLABEL_REJECT_LABELS = ("eye blink", "heart beat")
 ICLABEL_MIN_PROBA = 0.5
-# Decision: EOG criterion with an *absolute* |r| >= 0.5 (find_bads_eog,
+# Decision: EOG criterion with an *absolute* |r| > 0.5 (find_bads_eog,
 # measure='correlation'). MNE's default adaptive z-score re-standardises after
 # removing the eye ICs and then flagged 23 ICs with |r| = .05-.25 (13 of them
 # ICLabel 'brain', p > .8). No IC that ICLabel missed has |r| > .25.
@@ -106,8 +106,8 @@ ERP_REJECTION = "tbt"
 # Decision (M2 feedback): 0.1-40 Hz instead of the authors' 0.1-10 Hz (the
 # feedback called the 10 Hz cut "crazy"; their 100 ms moving average then
 # smooths a second time). The P3 (500-1200 ms) is far below 10 Hz, so its mean
-# amplitude hardly depends on the cut; the authors' smoothing is kept for their
-# peak measure only. High-pass 0.1 Hz as the authors (MNE 'auto' FIR = their
+# amplitude hardly depends on the cut; the authors' 100 ms smoothing is kept
+# for their measures (window mean and peak) to replicate them. High-pass 0.1 Hz as the authors (MNE 'auto' FIR = their
 # EEGLAB order, 16500 taps; checks.check_filter_orders).
 ERP_L_FREQ = 0.1
 ERP_H_FREQ = 40.0

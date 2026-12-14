@@ -152,7 +152,7 @@ def label_ica(ica: ICA, epochs: mne.Epochs) -> tuple[list[int], pd.DataFrame]:
 
     A component is excluded if ICLabel's most likely class is 'eye blink' or
     'heart beat' (p >= ICLABEL_MIN_PROBA) or if it correlates with an EOG
-    channel (|r| >= EOG_R_THRESH, 1-10 Hz). Returns (exclude indices, table of all ICs).
+    channel (|r| > EOG_R_THRESH, 1-10 Hz; MNE's rule). Returns (exclude indices, table of all ICs).
     """
     lab = label_components(epochs, ica, method="iclabel")
     eog_idx, eog_scores = ica.find_bads_eog(
