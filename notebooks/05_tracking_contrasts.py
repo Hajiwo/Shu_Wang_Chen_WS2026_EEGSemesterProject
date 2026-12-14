@@ -4,7 +4,7 @@ One contrast per subject (after - before; ignored - attended; name - control) an
 sign-flip permutation test over all 2^n sign patterns (Wilcoxon for comparison). With one value per
 subject the subject-specific effect is in the test, i.e. the maximal model. Needs the group table of the
 main branch (results/tables/group_subject_measures.csv). A repeated-measures ANOVA is printed as a check
-if statsmodels is installed. Run: uv run python notebooks/02_tracking_contrasts.py
+if statsmodels is installed. Run: uv run python notebooks/05_tracking_contrasts.py
 """
 import itertools
 import sys
