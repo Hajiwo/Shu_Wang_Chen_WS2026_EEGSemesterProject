@@ -53,8 +53,8 @@ cfg.TABLE_ROOT.mkdir(parents=True, exist_ok=True)
 results = {"subject": SUBJECT, "mne_version": mne.__version__}
 
 
-slide = plotting.SlideSet(plotting.M3Slide("preprocessing"), plotting.M3Slide("results"))
-# ^ the two results figures of the Milestone 3 slides, filled below
+slide = plotting.SlideSet(plotting.M3Slide("overview"))
+# ^ the results figure of the Milestone 3 slides (slide 2), filled below
 
 
 def done(fig, name):

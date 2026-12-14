@@ -265,30 +265,29 @@ class M3Slide:
     """One results figure of the Milestone 3 slides, filled stage by stage.
 
     Drawn a little smaller than it is shown (the slide enlarges it by about
-    1.1-1.2x, so the 7.5 pt fonts end up at 8-9 pt). Layouts: 'preprocessing'
-    (panels A-C) and 'results' (panels D-I). A call for a panel that is not in
-    the layout does nothing.
+    1.1-1.2x, so the 7.5 pt fonts end up at 8-9 pt). Layout 'overview' (the
+    results slide, panels A-G): raw vs. cleaned, spectra, butterfly, ICA
+    components, P3, name-locked tracking, TRF. A call for a panel that is not
+    in the layout does nothing; the cluster test and the overall cross-
+    correlation are reported in the slide text and in their own figures.
     """
 
     LAYOUTS = {
-        "preprocessing": dict(figsize=(7.4, 4.8), margins=dict(left=0.07, right=0.97, top=0.945, bottom=0.03),
-                              grid=(2, 2), height_ratios=(1.9, 1), hspace=0.5, wspace=0.3,
-                              panels=dict(blinks=(0, 0), psd=(0, 1), ica=(1, slice(None)))),
-        "results": dict(figsize=(8.0, 5.17), margins=dict(left=0.09, right=0.955, top=0.945, bottom=0.085),
-                        grid=(2, 3), height_ratios=(1, 1), hspace=0.55, wspace=0.5,
-                        panels=dict(butterfly=(0, 0), erp=(0, 1), cluster=(0, 2),
-                                    xcorr=(1, 0), name_locked=(1, 1), trf=(1, 2))),
+        "overview": dict(figsize=(8.0, 5.45), margins=dict(left=0.08, right=0.965, top=0.955, bottom=0.075),
+                         grid=(3, 3), height_ratios=(1, 0.75, 1), hspace=0.5, wspace=0.45,
+                         panels=dict(blinks=(0, 0), psd=(0, 1), butterfly=(0, 2), ica=(1, slice(None)),
+                                     erp=(2, 0), name_locked=(2, 1), trf=(2, 2))),
     }
     TITLES = dict(
         blinks="A  Raw vs. cleaned: blink-locked EEG",
-        ica="B  ICA components",
-        psd="C  Did our filter work? EEG spectra",
-        butterfly="D  Butterfly: name ERP, all channels",
+        psd="B  Did our filter work? Spectra",
+        butterfly="C  Butterfly: name ERP",
+        ica="D  ICA components",
         erp="E  P3: name vs. control at E04 ('Pz')",
-        cluster="F  Cluster test",
-        xcorr="G  Envelope tracking, blocks 2-5",
-        name_locked="H  Tracking around name vs. control",
-        trf="I  Forward TRF, both envelopes",
+        name_locked="F  Tracking around name vs. control",
+        trf="G  TRF, both envelopes",
+        cluster="Cluster test",
+        xcorr="Envelope tracking, blocks 2-5",
     )
 
     def __init__(self, layout: str, figsize=None):
@@ -330,7 +329,7 @@ class M3Slide:
         figh = self.fig.get_figheight()
         with plt.rc_context(SLIDE_RC):
             cell = self.gs[self.panels["ica"]]
-            outer = cell.subgridspec(2, 1, height_ratios=[0.35, 1], hspace=0)
+            outer = cell.subgridspec(2, 1, height_ratios=[0.6, 1], hspace=0)
             sub = outer[1].subgridspec(1, max(len(slots), 1), wspace=0.2)
             for j, item in enumerate(slots):
                 ax = self.fig.add_subplot(sub[0, j])
@@ -345,14 +344,14 @@ class M3Slide:
                 ax.set_title(f"IC{ic} {name}\n{second}", fontsize=6.5, pad=1,
                              color=COL["att"] if r_auth is not None else "k")
             box = cell.get_position(self.fig)
-            self.fig.text(box.x0, box.y1 + 6 / 72 / figh, self.TITLES["ica"], fontweight="bold",
+            top = sub[0, 0].get_position(self.fig).y1 + 0.27 / figh  # above the IC titles
+            self.fig.text(box.x0, top + 0.14 / figh, self.TITLES["ica"], fontweight="bold",
                           fontsize=SLIDE_RC["axes.titlesize"], va="bottom")
-            top = sub[0, 0].get_position(self.fig).y1 + 0.27 / figh
             self.fig.text(sub[0, 0].get_position(self.fig).x0, top,
                           "removed by us (ICLabel eye / heart p ≥ 0.5, or |r_EOG| > 0.5)", fontsize=6.5, va="bottom")
             if authors_only:
                 self.fig.text(sub[0, len(exclude) + 1].get_position(self.fig).x0, top,
-                              "removed by the authors, kept by us\n(r = match to their IC)",
+                              "removed by the authors,\nkept by us (r = match)",
                               fontsize=6.5, va="bottom", color=COL["att"])
 
     def psd(self, raw_before, raw_after):
@@ -362,6 +361,9 @@ class M3Slide:
             ax = self._ax("psd")
             plot_psd_before_after(raw_before, raw_after, ax=ax)
             ax.set_ylabel("power (dB, uV^2/Hz)")
+            old = ax.get_legend()  # between the grey and the red line, clear of the 40-50 Hz drop
+            ax.legend(old.legend_handles, [t.get_text() for t in old.get_texts()], loc="center right",
+                      bbox_to_anchor=(1, 0.3), frameon=False)
             self._finish(ax, "psd")
 
     def butterfly(self, epochs, kind="name"):
@@ -387,7 +389,7 @@ class M3Slide:
             ax.set_ylabel("E04 amplitude (uV)")
             ax.set_ylim(top=ax.get_ylim()[1] * 1.35)  # room for the topography and legend
             ax.legend(frameon=False, loc="upper right")
-            ax_in = ax.inset_axes([0.0, 0.62, 0.3, 0.38])
+            ax_in = ax.inset_axes([0.08, 0.54, 0.28, 0.36])  # its label stays below the title
             ev = epochs["name"].average(picks="eeg")
             ev.plot_topomap(times=[p3["peak_lat_s"]], average=0.1, axes=ax_in, show=False,
                             colorbar=False, sensors=False)
@@ -400,7 +402,7 @@ class M3Slide:
         with plt.rc_context(SLIDE_RC):
             ax = self._ax("cluster")
             plot_cluster_result(t_obs, clusters, p_vals, times, info, ax=ax)
-            self._finish(ax, "cluster", f"F  Cluster test: p = {min(p_vals, default=np.nan):.3f}")
+            self._finish(ax, "cluster", f"{self.TITLES['cluster']}: p = {min(p_vals, default=np.nan):.3f}")
 
     def xcorr(self, res):
         if "xcorr" not in self.panels:
