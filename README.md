@@ -27,20 +27,13 @@ Our goal is to reproduce these results **with a different pipeline** (MNE-Python
 │   ├── erp.py              name & control-word epochs, TBT / autoreject, P3, cluster test
 │   ├── tracking.py         cross-correlation GFP (replication), name-locked, TRF
 │   ├── checks.py           sanity checks (asserts)
-│   ├── pipeline.py         the whole single-subject pipeline as one function
-│   ├── run_all.py          batch runner over all subjects (cached, one log per subject)
-│   ├── group.py            group loading + the authors' statistics (MATLAB-equivalent)
 │   └── plotting.py         figure helpers
 ├── notebooks/              the analyses you run (each uses src/ and writes to results/)
 │   ├── 01_first_subject.py        full pipeline for sub-001, step by step (jupytext "percent" notebook)
 │   ├── 01_first_subject_m2.py     sub-001 with our Milestone 2 pipeline (Milestone 3 slides)
-│   ├── 02_group_analysis.py       replication table H1–H7 and group figures
-│   ├── 03_p3_robustness.py        P3 statistics under ICA × reference × rejection variants
-│   ├── 04_tracking_robustness.py  name-locked tracking under ICA × sampling rate × channel set
 │   └── 05_tracking_contrasts.py   tracking statistics: one contrast per subject, sign-flip test
 └── results/
-    ├── figures/sub-XXX/    per-subject QA figures
-    ├── figures/group/      group figures (paper Fig. 3–5)
+    ├── figures/sub-001/    QA and result figures of sub-001
     └── tables/             JSON / CSV results
 ```
 
@@ -70,13 +63,13 @@ The Milestone 3 slides come from `notebooks/01_first_subject_m2.py`: sub-001 thr
 uv run python notebooks/01_first_subject_m2.py
 ```
 
-The tracking statistics in the slides' open questions (one contrast per subject and a sign-flip permutation test, instead of the linear mixed model) need the group table `results/tables/group_subject_measures.csv` from the batch run below:
+The tracking statistics in the slides' open questions (one contrast per subject and a sign-flip permutation test, instead of the linear mixed model) use the group table `results/tables/group_subject_measures.csv`:
 
 ```bash
 uv run python notebooks/05_tracking_contrasts.py
 ```
 
-### Replication pipeline and group analysis
+### Replication pipeline
 
 Run the single-subject pipeline as a script (it writes figures to `results/figures/sub-001/` and numbers to `results/tables/sub-001_walkthrough.json`):
 
@@ -92,29 +85,22 @@ uv run jupytext --to notebook notebooks/01_first_subject.py
 
 It runs in about 2 minutes (measured on an Apple M4 laptop), most of it ICA and autoreject.
 
-**All subjects, then the group analysis:**
-
-```bash
-uv run python -m src.run_all
-```
-
-```bash
-uv run python notebooks/02_group_analysis.py
-```
-
-`run_all` processes one subject at a time (about 40 minutes for 21 subjects) and skips subjects whose results are already there; `--force` recomputes. Running 3 subjects in parallel froze a 16 GB MacBook Air, so `--jobs` > 1 is only for machines with more memory. The robustness notebooks (`03_…`, `04_…`) read the raw data again and take about 20 minutes each.
-
 ## Pipeline at a glance
 
-| Step | Authors (EEGLAB) | Ours (MNE) |
+| Step | Authors (EEGLAB) | Ours (MNE-Python, Milestone 3) |
 |---|---|---|
-| Bad channels | none | robust MAD z-score (1–15 Hz, average reference, EOG regressed out) → interpolate |
-| ICA training | 2–40 Hz, jointprob 2 SD | 1–100 Hz, average reference, local autoreject on an EOG-regressed copy |
-| IC selection | visual | ICLabel (eye / heart) + EOG correlation \|r\| ≥ .5 |
-| Reference | nose (ERP), average (tracking) | same (ICA on average reference, channel mean cleaned by regression) |
-| ERP epochs | TBT ±150 µV | same (autoreject as robustness variant) |
-| P3 test | a-priori 500–1200 ms window at Pz | same + cluster permutation test |
-| Tracking | xcorr → GFP (500 Hz) | same at 100 Hz + permutation null + forward TRF |
+| Bad channels | not reported | PyPREP (flat / deviation / correlation, after 50 Hz line-noise removal) → spherical-spline interpolation |
+| Reference | P3: nose; tracking: common average | common average for both analyses (after interpolation) |
+| ICA | copy 2–40 Hz, 1-s segments, jointprob 2 SD; extended Infomax (runica) | copy 1–100 Hz (as ICLabel expects), average reference; autoreject on 1-s segments; extended Infomax (Picard) |
+| Artifact ICs | visual inspection (blinks, heartbeat) | ICLabel (eye / heart / muscle, p ≥ 0.5) + visual check |
+| ERP filter | 0.1–10 Hz Hamming FIR | 0.1–40 Hz zero-phase FIR, on continuous data |
+| ERP epochs | −500 to 1500 ms; baseline −500 to 0 ms | −1000 to 1500 ms; baseline −200 to 0 ms |
+| ERP epoch rejection | TBT ±150 µV, ≤ 2 bad channels interpolated per epoch | autoreject (local): thresholds per channel, interpolate or drop |
+| P3 measure | Pz, 100 ms moving average; mean 500–1200 ms | posterior ROI ≈ Pz (E04, E24, E29, E30); mean 500–1200 ms; no smoothing |
+| P3 statistics | one-sided Wilcoxon signed-rank (name vs. control) | TFCE permutation test (channels × time) + Wilcoxon on the ROI |
+| Tracking EEG | common average; 1–15 Hz; 500 Hz | common average; 1–15 Hz; resampled to 100 Hz |
+| Tracking method | cross-correlation EEG × envelope; before −5 to 0 s vs. after 0.6 to 5.6 s | forward TRF with both envelopes (Tikhonov + temporal-smoothness term); cross-correlation in the authors' windows, also around control words |
+| Tracking statistics | Wilcoxon signed-rank, before vs. after, per stream | per-subject contrasts (after − before; ignored − attended; name − control), sign-flip permutation test |
 
 Short `Decision:` comments next to each parameter in [src/config.py](src/config.py) give the reason for every change.
 

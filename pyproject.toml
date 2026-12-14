@@ -10,7 +10,6 @@ dependencies = [
     "mne-icalabel>=0.7",
     "onnxruntime>=1.18",
     "autoreject>=0.5.2",
-    "joblib>=1.6",  # src/run_all.py (was only a transitive dependency)
     "numpy>=1.26",
     "scipy>=1.13",
     "pandas>=2.2",
