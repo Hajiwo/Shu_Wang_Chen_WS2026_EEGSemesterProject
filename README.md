@@ -18,10 +18,12 @@ Two EEG measures: the **P3** to the name, and **speech-envelope tracking** befor
 
 ```
 milestones/
-  M3_RuiyiShu_YanlinWang_JundongChen.pptx   the 2 Milestone 3 slides (+ .pdf)
+  M3_RuiyiShu_YanlinWang_JundongChen.pptx   the 2 Milestone 3 slides
   milestone3.md                             slide text, feedback answers, open questions
 notebooks/
   01_first_subject.py   sub-001 through the whole pipeline (jupytext; runs as a script)
+  01_first_subject_m2.py  sub-001 with our Milestone-2 choices (the Milestone 3 slides)
+  02_tracking_contrasts.py  LMM replacement: per-subject contrasts, sign-flip test (needs the group table)
 src/
   config.py         all parameters; every choice that differs from the authors has a Decision comment
   dataio.py         BIDS reading, events (names + control words), envelopes, authors' ICA files

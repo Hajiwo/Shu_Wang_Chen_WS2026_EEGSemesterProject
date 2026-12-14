@@ -18,6 +18,8 @@ dependencies = [
     "h5py>=3.11",
     "ipykernel>=6.29",
     "jupytext>=1.16",
+    "pyprep>=0.10.0",
+    "python-picard>=0.8.3",
 ]
 
 # The analysis code lives in ./src and is installed in editable mode by `uv sync`,

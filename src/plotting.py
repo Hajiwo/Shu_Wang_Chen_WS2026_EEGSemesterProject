@@ -339,7 +339,7 @@ class M3Slide:
                 ic, r_auth = item
                 ica.plot_components(picks=[ic], axes=ax, show=False, colorbar=False, sensors=False)
                 lab = labels_df.loc[labels_df["ic"] == ic].iloc[0]
-                name = lab["iclabel"].replace("eye blink", "eye").replace("heart beat", "heart")
+                name = lab["iclabel"].replace("eye blink", "eye").replace("heart beat", "heart").replace("muscle artifact", "muscle")
                 second = f"r = {r_auth:.2f}" if r_auth is not None else f"p = {lab['proba']:.2f}"
                 ax.set_title(f"IC{ic} {name}\n{second}", fontsize=6.5, pad=1,
                              color=COL["att"] if r_auth is not None else "k")
