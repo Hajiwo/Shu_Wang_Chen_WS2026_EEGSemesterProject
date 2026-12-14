@@ -490,3 +490,109 @@ def plot_m3_summary(subject, epochs, p3, xres, nres, nres_ctrl) -> plt.Figure:
     ax_nl.set_title("C  Tracking around name vs control word", loc="left", fontsize=10)
     fig.suptitle(f"sub-{subject}: first single-subject results", x=0.01, ha="left", y=1.05, fontsize=12)
     return fig
+
+
+# --------------------------------------------------------------------------- #
+# Group figures
+# --------------------------------------------------------------------------- #
+def save_group(fig: plt.Figure, name: str) -> str:
+    """Save to results/figures/group/<name>.png and return the path."""
+    out = cfg.FIG_ROOT / "group"
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / f"{name}.png"
+    fig.savefig(path, dpi=150, bbox_inches="tight")
+    return str(path)
+
+
+def _mean_se(ax, x, y, color, label, **kw):
+    m, se = y.mean(0), y.std(0, ddof=1) / np.sqrt(len(y))
+    ax.plot(x, m, color=color, label=label, **kw)
+    ax.fill_between(x, m - se, m + se, color=color, alpha=0.2, lw=0)
+
+
+def plot_group_erp(g) -> plt.Figure:
+    """Fig. 3 of the paper: grand-average smoothed Pz ERP (mean +- SE) and P3 topography."""
+    from .group import grand_p3_latency, smoothed_pz
+
+    fig = plt.figure(figsize=(9, 3.2))
+    ax = fig.add_axes([0.07, 0.15, 0.6, 0.75])
+    for k in ("name", "control"):
+        x, t = smoothed_pz(g["evokeds"][k])
+        _mean_se(ax, t, x, COL[k], f"{k} (n = {len(x)})")
+    lat = grand_p3_latency(g["evokeds"]["name"])
+    ax.axvspan(*cfg.P3_WINDOW, color="0.92", zorder=0)
+    ax.axvline(lat, ls=":", color=COL["name"])
+    ax.axvline(0.76, ls="--", color="k", lw=0.8, label="paper: 760 ms")
+    ax.axhline(0, color="k", lw=0.5)
+    ax.set(xlabel="time from word onset (s)", ylabel="E04 ('Pz') (uV), 100-ms smoothed",
+           title=f"Grand average, P3 peak {lat * 1000:.0f} ms")
+    ax.legend(frameon=False, fontsize=8, loc="upper left")
+    ga = mne.grand_average(g["evokeds"]["name"])
+    tax = fig.add_axes([0.72, 0.15, 0.25, 0.7])
+    mne.viz.plot_topomap(ga.copy().crop(lat - 0.05, lat + 0.05).data.mean(1) * 1e6, ga.info, axes=tax, show=False)
+    tax.set_title(f"name, {lat * 1000:.0f} +- 50 ms", fontsize=9)
+    return fig
+
+
+def plot_group_xcorr(g) -> plt.Figure:
+    """Fig. 4A of the paper: cross-correlation magnitude (GFP) over lags, mean +- SE."""
+    A = g["arrays"]
+    lags = A["xc_lags"][0] * 1000
+    fig, ax = plt.subplots(figsize=(6, 3.2))
+    for k in ("att", "ign", "ctrl"):
+        _mean_se(ax, lags, A[f"xc_gfp_{k}"], COL[k], LABEL[k])
+    for ms in (50, 156):
+        ax.axvline(ms, ls="--", color="k", lw=0.7)
+    ax.text(156, ax.get_ylim()[1], " paper peaks 50 / 156 ms", fontsize=7, va="top")
+    ax.set(xlim=(-200, 600), xlabel="time lag (ms)", ylabel="cross-corr. magnitude (GFP)",
+           title=f"Envelope tracking, blocks 2-5 (n = {len(A['xc_gfp_att'])})")
+    ax.legend(frameon=False, fontsize=8)
+    return fig
+
+
+def plot_group_name_locked(g) -> plt.Figure:
+    """Fig. 5 of the paper (+ our control-word version): mean +- SE per 5-s segment."""
+    A = g["arrays"]
+    c = A["nl_centers"][0]
+    fig, ax = plt.subplots(figsize=(7, 3.4))
+    for s in ("att", "ign"):
+        y = A[f"nl_name_all_{s}"]
+        ax.errorbar(c, y.mean(0), y.std(0, ddof=1) / np.sqrt(len(y)), fmt="o-", color=COL[s],
+                    label=f"{SHORT[s]} | name", ms=4, capsize=2)
+        if f"nl_namem_all_{s}" in A:  # names subsampled to the control-word count
+            y = A[f"nl_namem_all_{s}"]
+            ax.plot(c, y.mean(0), ":", color=COL[s], lw=1.2, label=f"{SHORT[s]} | name, n matched")
+        y = A[f"nl_control_all_{s}"]
+        ax.errorbar(c + 0.6, y.mean(0), y.std(0, ddof=1) / np.sqrt(len(y)), fmt="s--", color=COL[s],
+                    alpha=0.5, label=f"{SHORT[s]} | control word", ms=3, capsize=2, lw=1)
+    ax.axvspan(0, cfg.NAME_CUT, color="0.85")
+    ax.set(xlabel="5-s segment centre relative to word onset (s)", ylabel="cross-corr. magnitude (0-500 ms)",
+           title=f"Tracking around the name (n = {len(A['nl_name_all_att'])})")
+    ax.legend(frameon=False, fontsize=7, ncol=2)
+    return fig
+
+
+def plot_group_correlations(g) -> plt.Figure:
+    """H2 and H6: P3 amplitude vs detections and vs the tracking change."""
+    from .group import pearson, spearman
+
+    df = g["df"].copy()
+    df["det_pct"] = 100 * df["det_mean"] / cfg.N_NAMES_PER_BLOCK  # as in the paper's Fig. 3B
+    # same tests as the replication table: H2 one-sided Spearman, H6 two-sided Pearson
+    pairs = [
+        ("det_pct", "p3_amp_name", "detected names (%, mean omni/beam)", "P3 amplitude (uV)", spearman, "rho", "right"),
+        ("name_all_att_delta", "p3_amp_name", "delta attended", "P3 amplitude (uV)", pearson, "r", "both"),
+        ("name_all_ign_delta", "p3_amp_name", "delta ignored", "P3 amplitude (uV)", pearson, "r", "both"),
+        ("name_all_att_delta", "name_all_ign_delta", "delta attended", "delta ignored", pearson, "r", "both"),
+    ]
+    fig, axes = plt.subplots(1, 4, figsize=(13, 3))
+    for ax, (x, y, xl, yl, fun, sym, tail) in zip(axes, pairs):
+        ax.scatter(df[x], df[y], s=14, color="#34495e")
+        t = fun(df[x], df[y], tail)
+        b = np.polyfit(df[x], df[y], 1)
+        xx = np.linspace(df[x].min(), df[x].max(), 2)
+        ax.plot(xx, np.polyval(b, xx), color="0.5", lw=1)
+        side = "one-sided" if tail != "both" else "two-sided"
+        ax.set(xlabel=xl, ylabel=yl, title=f"{sym} = {t['r']:.2f}, p = {t['p']:.3f} ({side})")
+    fig.tight_layout()
+    return fig

@@ -1,0 +1,5 @@
+stream,test,result,n
+att,control word: after vs before (two-sided),"Z = 0.38, p = 0.702",21
+att,increase after name > after control word (one-sided),"Z = 2.12, p = 0.017",21
+ign,control word: after vs before (two-sided),"Z = 0.28, p = 0.781",21
+ign,increase after name > after control word (one-sided),"Z = 3.20, p = 0.001",21

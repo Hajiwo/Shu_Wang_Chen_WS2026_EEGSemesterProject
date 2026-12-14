@@ -271,7 +271,8 @@ slide.trf(trf)
 
 # %%
 print("saved", slide.save(SUBJECT))
-# All numbers of this run (incl. the single-subject cluster test).
+# The batch pipeline (src/run_all.py) owns sub-XXX_results.json; this notebook
+# writes its own file, which also holds the single-subject cluster test.
 out_json = cfg.TABLE_ROOT / f"sub-{SUBJECT}_walkthrough.json"
 with open(out_json, "w") as fh:
     json.dump(results, fh, indent=1, default=float)

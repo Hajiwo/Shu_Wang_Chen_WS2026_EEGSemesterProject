@@ -93,7 +93,7 @@ EOG_R_THRESH = 0.5
 # --------------------------------------------------------------------------- #
 # Decision: nose reference for the ERP / P3 branch, as the authors. Rationale:
 # with the average reference the paper's omni < beam P3 latency effect
-# disappears (group analysis on the main branch); we follow the authors here.
+# disappears (Z = -0.78 vs -2.61 in the group analysis); we follow the authors here.
 # ICA is still fit on average-referenced data (ICLabel needs it); see
 # preprocessing.clean_raw_nose for how the cleaning carries over.
 ERP_REFERENCE = "nose"

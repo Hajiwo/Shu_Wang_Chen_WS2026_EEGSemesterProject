@@ -1,0 +1,45 @@
+ic,iclabel,proba,eog_r_max,by_iclabel,by_eog,exclude
+0,muscle artifact,0.9865556,0.007991545637608993,False,False,False
+1,muscle artifact,0.98548925,0.014371850782407217,False,False,False
+2,eye blink,0.99147666,0.20705914358156247,True,True,True
+3,brain,0.9987945,0.011921899838889338,False,False,False
+4,muscle artifact,0.9912809,0.005637162276928452,False,False,False
+5,muscle artifact,0.9942009,0.0608067821646503,False,True,True
+6,muscle artifact,0.9376627,0.017661669064290123,False,False,False
+7,muscle artifact,0.9905082,0.002739396925591675,False,False,False
+8,brain,0.95728904,0.10313577055629138,False,True,True
+9,muscle artifact,0.9723644,0.002888874082569749,False,False,False
+10,brain,0.99992025,0.014342217756880115,False,False,False
+11,muscle artifact,0.9319886,0.013180870508636179,False,False,False
+12,muscle artifact,0.92392534,0.011526921672271139,False,False,False
+13,brain,0.9990975,0.013009353733792566,False,False,False
+14,brain,0.99968904,0.008526551396664736,False,False,False
+15,muscle artifact,0.91502535,0.00850624742597894,False,False,False
+16,brain,0.99419624,0.018026343437346153,False,False,False
+17,brain,0.76979387,0.012167008360337817,False,False,False
+18,muscle artifact,0.90439785,0.0007179112988661431,False,False,False
+19,brain,0.9234326,0.04043010239359516,False,False,False
+20,brain,0.99443376,0.01471286679783939,False,False,False
+21,muscle artifact,0.9824118,0.007460798543257506,False,False,False
+22,muscle artifact,0.87702703,0.007806643168088023,False,False,False
+23,muscle artifact,0.877637,0.00555793303366288,False,False,False
+24,brain,0.7194887,0.03782921233782,False,False,False
+25,muscle artifact,0.5914363,0.027097427179195294,False,False,False
+26,brain,0.8607147,0.028577976950919168,False,False,False
+27,muscle artifact,0.5656991,0.001666193146447395,False,False,False
+28,muscle artifact,0.64450705,0.011353273888064149,False,False,False
+29,brain,0.99722266,0.014260454143980111,False,False,False
+30,brain,0.99870706,0.005267304756660752,False,False,False
+31,muscle artifact,0.957429,0.011888183115227005,False,False,False
+32,brain,0.99553025,0.009389864129983428,False,False,False
+33,brain,0.99744314,0.006887373775344922,False,False,False
+34,brain,0.99848014,0.018838316165470825,False,False,False
+35,brain,0.5352345,0.001522123541191162,False,False,False
+36,brain,0.84956294,0.003713781763771732,False,False,False
+37,brain,0.66818106,0.02241403351742361,False,False,False
+38,brain,0.9995914,0.003000244642997975,False,False,False
+39,brain,0.61200345,0.004279886116502686,False,False,False
+40,other,0.6366836,0.003191039349381756,False,False,False
+41,other,0.6038154,0.0041026575458316325,False,False,False
+42,brain,0.9439157,0.008600267241109696,False,False,False
+43,other,0.7971177,0.013838132722318899,False,False,False
