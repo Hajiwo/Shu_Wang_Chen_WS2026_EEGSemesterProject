@@ -12,11 +12,23 @@ from pathlib import Path
 # --------------------------------------------------------------------------- #
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
+
 # Decision: dataset location comes from an environment variable (default: the
 # external drive) so the code runs unchanged on another computer.
+'''
 BIDS_ROOT = Path(
     os.environ.get("EEG_BIDS_ROOT", "/Volumes/KINGSTON/EEG dataset/ds003516")
 )
+'''
+
+_LOCAL_BIDS = PROJECT_ROOT / "data"
+_DEFAULT_BIDS = (
+    _LOCAL_BIDS if _LOCAL_BIDS.exists()
+    else Path("/Volumes/KINGSTON/EEG dataset/ds003516")
+)
+BIDS_ROOT = Path(os.environ.get("EEG_BIDS_ROOT", _DEFAULT_BIDS))
+
+
 TASK = "AttendedSpeakerParadigmOwnName"
 STIM_DIR = BIDS_ROOT / "stimuli"
 AUTHORS_ICA_DIR = BIDS_ROOT / "sourcedata"  # authors' ICA weights + bad comps
