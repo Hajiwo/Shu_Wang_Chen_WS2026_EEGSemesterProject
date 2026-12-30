@@ -144,6 +144,7 @@ log("excluded ICs:", res["ica_excluded_labels"])
 raw_clean = preprocessing.clean_raw(raw, ica, exclude, bads)
 
 
+
 # ---- slide figure (same layout as the current one) ---------------------------
 import matplotlib
 matplotlib.use("Agg")

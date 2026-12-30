@@ -13,6 +13,8 @@ Participants attend to one of two competing audiobooks while their **own first n
 
 Our goal is to reproduce these results **with a different pipeline** (MNE-Python instead of EEGLAB, automatic instead of manual cleaning, window-free statistics, TRFs) and then to extend the analysis.
 
+authors' code: https://github.com/BjoernHoltze/EEGCompetingSpeakerNameDistraction
+
 ## Repository layout
 
 ```
@@ -92,7 +94,7 @@ It runs in about 2 minutes (measured on an Apple M4 laptop), most of it ICA and 
 | Bad channels | not reported | PyPREP (flat / deviation / correlation, after 50 Hz line-noise removal) → spherical-spline interpolation |
 | Reference | P3: nose; tracking: common average | common average for both analyses (after interpolation) |
 | ICA | copy 2–40 Hz, 1-s segments, jointprob 2 SD; extended Infomax (runica) | copy 1–100 Hz (as ICLabel expects), average reference; autoreject on 1-s segments; extended Infomax (Picard) |
-| Artifact ICs | visual inspection (blinks, heartbeat) | ICLabel (eye / heart / muscle, p ≥ 0.5) + visual check |
+| Artifact ICs | visual inspection (blinks, heartbeat) | ICLabel (eye / heart / muscle, p ≥ 0.8) + visual check |
 | ERP filter | 0.1–10 Hz Hamming FIR | 0.1–40 Hz zero-phase FIR, on continuous data |
 | ERP epochs | −500 to 1500 ms; baseline −500 to 0 ms | −1000 to 1500 ms; baseline −200 to 0 ms |
 | ERP epoch rejection | TBT ±150 µV, ≤ 2 bad channels interpolated per epoch | autoreject (local): thresholds per channel, interpolate or drop |

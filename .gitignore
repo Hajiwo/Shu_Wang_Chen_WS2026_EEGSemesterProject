@@ -16,3 +16,13 @@ derivatives/
 
 # run logs (machine-specific paths)
 results/logs/
+
+# preprocessing results
+results/preprocessing_*.fdt
+results/preprocessing_*.set
+results/preprocessing_*.json
+preprocessing_mapping.csv
+
+# authors' pipeline (45 GB)
+analysis/
+authorcode/
